@@ -13,7 +13,8 @@ const T = ZH ? {
   wrong: "This access code does not open the prototype. Please check it.", empty: "Please enter the access code.", checking: "Checking the code…", fail: "Could not open: ", nocrypto: "This browser lacks the cryptography the page needs. Please use a current browser.",
 };
 const KEY = "dsf.code";
-const norm = s => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+/* NFKC first: a code typed with a full-width input method (ＡＢＣ－１２) is the same code */
+const norm = s => String(s || "").normalize("NFKC").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
 let errorShown = false, broken = false;   // an error stays until the visitor types or tries again; loading messages do not cover it
 const status = (text, err = false) => { const el = $("#status"); el.textContent = text; el.className = err ? "err" : ""; errorShown = err; };
 
@@ -85,6 +86,8 @@ function showApp(html) {
 
 $("#form").addEventListener("submit", ev => { ev.preventDefault(); open($("#code").value); });
 $("#code").addEventListener("input", () => { if (errorShown && !opening && !broken) status(runtimeReady ? T.ready_rt : T.runtime); });
+document.documentElement.lang = ZH ? "zh-CN" : "en";
+document.title = $("h1").textContent = ZH ? "DSF 设计原型" : "DSF design prototype";
 $("#lead").textContent = ZH ? "研究原型：从一条用户需求生成设计方案，并给出每个组成部分的证据。它完全在你的浏览器里运行，输入的内容不会发送到任何地方。" : "A research prototype: from a user need to a design, with the evidence for each component. It runs entirely in your browser; nothing you type is sent anywhere.";
 $("#label").textContent = ZH ? "访问码" : "Access code";
 $("#go").textContent = ZH ? "打开" : "Open";
