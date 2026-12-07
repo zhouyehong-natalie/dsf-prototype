@@ -87,10 +87,16 @@ $("#lead").textContent = ZH ? "研究原型：从一条用户需求生成设计�
 $("#label").textContent = ZH ? "访问码" : "Access code";
 $("#go").textContent = ZH ? "打开" : "Open";
 status(T.runtime);
-/* a link may carry the code after #code= (the part after # is not sent to the server); this tab remembers it */
-const fromHash = new URLSearchParams(location.hash.slice(1)).get("code");
-if (fromHash) history.replaceState(null, "", location.pathname + location.search);
+/* a link may carry the code after #code= (the part after # is not sent to the server); it leaves the address bar
+   once read, and this tab remembers the code. Pasted into this tab while the lock screen shows, the link changes only
+   the part after #, so that opens it too. */
+const fromHash = () => {
+  const c = new URLSearchParams(location.hash.slice(1)).get("code");
+  if (c) history.replaceState(null, "", location.pathname + location.search);
+  return c;
+};
+addEventListener("hashchange", () => { const c = fromHash(); if (c && $("#lock")) { $("#code").value = c; open(c); } });
 let remembered = null;
 try { remembered = sessionStorage.getItem(KEY); } catch (_) { }
-const start = fromHash || remembered;
+const start = fromHash() || remembered;
 if (start) { $("#code").value = start; open(start); } else $("#code").focus();
