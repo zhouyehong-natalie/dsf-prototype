@@ -14,7 +14,8 @@ const T = ZH ? {
 };
 const KEY = "dsf.code";
 const norm = s => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
-const status = (text, err = false) => { const el = $("#status"); el.textContent = text; el.className = err ? "err" : ""; };
+let errorShown = false, broken = false;   // an error stays until the visitor types or tries again; loading messages do not cover it
+const status = (text, err = false) => { const el = $("#status"); el.textContent = text; el.className = err ? "err" : ""; errorShown = err; };
 
 const worker = new Worker(new URL("worker.js", import.meta.url));
 const payload = fetch(new URL("payload.bin", import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status + " " + r.statusText); return r.arrayBuffer(); });
@@ -23,11 +24,11 @@ const pending = new Map();
 
 worker.onmessage = ev => {
   const m = ev.data;
-  if (m.type === "progress") { if (!opening || m.step === "graph") status(T[m.step] || "…"); }
-  else if (m.type === "runtime") { runtimeReady = true; if (!opening) status(T.ready_rt); }
+  if (m.type === "progress") { if ((!opening && !errorShown) || m.step === "graph") status(T[m.step] || "…"); }
+  else if (m.type === "runtime") { runtimeReady = true; if (!opening && !errorShown) status(T.ready_rt); }
   else if (m.type === "ready") showApp(m.page);
   else if (m.type === "reply") { const f = pending.get(m.id); pending.delete(m.id); if (f) f(m); }
-  else if (m.type === "error") { opening = false; $("#go").disabled = false; status(T.fail + m.text, true); }
+  else if (m.type === "error") { opening = false; broken = true; $("#go").disabled = false; status(T.fail + m.text, true); }
 };
 
 async function decrypt(code) {
@@ -83,6 +84,7 @@ function showApp(html) {
 }
 
 $("#form").addEventListener("submit", ev => { ev.preventDefault(); open($("#code").value); });
+$("#code").addEventListener("input", () => { if (errorShown && !opening && !broken) status(runtimeReady ? T.ready_rt : T.runtime); });
 $("#lead").textContent = ZH ? "研究原型：从一条用户需求生成设计方案，并给出每个组成部分的证据。它完全在你的浏览器里运行，输入的内容不会发送到任何地方。" : "A research prototype: from a user need to a design, with the evidence for each component. It runs entirely in your browser; nothing you type is sent anywhere.";
 $("#label").textContent = ZH ? "访问码" : "Access code";
 $("#go").textContent = ZH ? "打开" : "Open";
